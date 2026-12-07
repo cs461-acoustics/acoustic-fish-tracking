@@ -9,7 +9,7 @@ This repository currently provides tools for downloading and organizing acoustic
 Clone this repo and run the following commands to download the necessary libraries.
 
 ```bash
-pip install boto3 echopype matplotlib
+pip install boto3 echopype matplotlib netCDF4 h5py opencv-python
 ```
 
 For the fish counting pipeline, install its requirements (ultralytics also installs PyTorch):
@@ -23,19 +23,25 @@ pip install -r requirements.txt
 ```bash
 python3 dataset_pull.py <bucket> <prefix> <destination_directory>
 python3 transducer_settings.py <path_to_raw_file>
-python3 plot_echogram.py <path_to_raw_file> [-o output.png]
+python3 plot_echogram.py
 ```
 
-for data with the .nc (NetCDF) extension, utilize the code located in `convert_nc_data/`. 
-Place your nc files in `NC_data/`, then run 
+`dataset_pull.py` downloads an unsigned public S3 folder into a local destination directory.
+`transducer_settings.py` inspects an EK80 `.raw` file and reports whether the available channels use broadband/FM or narrowband/CW transmission.
+`plot_echogram.py` processes `.nc` files in `raw_image_files/` and writes echogram PNGs to `images/`.
+
+For NetCDF data with the `.nc` extension, use the tools in `convert_nc_data/`.
+Place `.nc` files in `convert_nc_data/NC_data/`, then run:
 
 ```bash
+cd convert_nc_data
 python3 convert_nc.py
 ```
 For the raw data to be converted to an echogram image for training/testing. Output will be stored in `Echograms/`
 For a range compensated version of the echogram run the command: 
 
 ```bash
+cd convert_nc_data
 python3 rangecomp_convert_nc.py
 ```
 
@@ -53,7 +59,10 @@ The pipeline uses the labeled echograms in `training_data/` (grayscale 70 kHz PN
 | `count_fish.py` | Counts fish in a full echogram with the trained model, and scores it against labels if given |
 | `baseline_threshold.py` | Baseline counter: keeps bright pixels and counts each connected blob as one fish |
 | `visualize.py` | Saves side-by-side pictures of the labels, model predictions, and threshold baseline |
+| `visualize_dataset.py` | Builds an HTML report showing tiles, overlaps, saved labels, and train/validation boundaries |
 | `prelabel.py` | Runs the trained model on unlabeled echograms and saves its boxes as Label Studio pre-labels |
+| `process.py` | Converts Label Studio dot annotations into overlapping 256 px tiles and Gaussian density maps |
+| `fish_stamp_sim.py` | Generates synthetic echograms and YOLO labels by placing coherent fish-return stamps on 640 px images |
 | `common.py` | Shared helpers for reading labels, pairing them with images, and scoring |
 
 Build the dataset and train:
@@ -92,6 +101,41 @@ python3 visualize.py training_data project_annotations_yolo/labels --weights mod
 ```
 
 First results on the held-out pings of the six labeled echograms (267 labeled fish): YOLO11n at confidence 0.25 counted 262 fish, found 72% of the labeled fish, and 73% of its detections were real fish. The threshold baseline counted 118 and found 5-34% per image. These numbers are a first estimate, since the test pings come from the same recordings used for training.
+
+## Synthetic Echogram Generation
+
+`fish_stamp_sim.py` creates 640 x 640 synthetic echograms for additional training or visualization. It can generate isolated fish and schools, add coherent overlapping returns, save YOLO-format boxes, optionally use a real fish-free grayscale crop as the background, and write an advisor-friendly demo figure.
+
+Generate one or more scenes:
+
+```bash
+python3 fish_stamp_sim.py --n 5 --seed 0 --outdir synthetic_data
+```
+
+Use a real 640 x 640 fish-free PNG as the background:
+
+```bash
+python3 fish_stamp_sim.py --n 5 --seed 0 --outdir synthetic_data --background <fish-free-crop.png>
+```
+
+Useful scene controls include `--static` for the mean number of isolated fish, `--schools` for the mean number of schools, and `--slope` for school drift. The script writes grayscale images and YOLO labels under `outdir/images/train/` and `outdir/labels/train/`.
+
+```bash
+python3 fish_stamp_sim.py --demo --outdir synthetic_data
+python3 fish_stamp_sim.py --check
+```
+
+`--demo` writes a four-panel demonstration image, while `--check` runs the generator's built-in self-tests.
+
+## Density Map Preprocessing
+
+`process.py` processes `project_annotations.json` into a set of overlapping 256 x 256 image and density-map pairs for density-estimation experiments. Run it from the repository root:
+
+```bash
+python3 process.py
+```
+
+The script reads the Label Studio annotations in `project_annotations.json`, matches the referenced images in `training_data/`, and writes generated PNG/NumPy pairs to `processed_dataset/images/` and `processed_dataset/density_maps/`.
 
 ## Pre-labeling New Data in Label Studio
 
