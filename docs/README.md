@@ -91,7 +91,7 @@ Make comparison pictures for every labeled image (saved to `comparisons/`):
 python3 visualize.py training_data project_annotations_yolo/labels --weights models/yolo11n_fish.pt
 ```
 
-First results on the held-out pings of the six labeled echograms (267 labeled fish): YOLO11n at confidence 0.25 counted 262 fish, found 72% of the labeled fish, and 73% of its detections were real fish. The threshold baseline counted 118 and found 5-34% per image. These numbers are a first estimate, since the test pings come from the same recordings used for training.
+First results on the held-out pings of the six labeled echograms (267 labeled fish): YOLO11n at confidence 0.25 counted 263 fish, found 72% of the labeled fish, and 73% of its detections were real fish. The threshold baseline counted 118 and found 5-34% per image. These numbers are a first estimate, since the test pings come from the same recordings used for training.
 
 ## Pre-labeling New Data in Label Studio
 
