@@ -186,7 +186,7 @@ If you regenerate the images or pre-labels, delete the old tasks in the project 
 
 ## CI Testing
 
-At our current stage, we have little to do CI tests on because we are primarily doing data exploration. In the future, CI testing will look like ensuring the pipeline from data ingestion to model output runs without failing. 
+At our current stage, we have a CI rule that every change has to be made in a seperate branch from main, and for branches to be merged into main they have to be approved by one other contributor withing the repository.
 
 ## Contributing
 
